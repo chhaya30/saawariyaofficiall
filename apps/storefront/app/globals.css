@@ -4,23 +4,26 @@
 
 :root {
   color-scheme: light;
-  --color-background: #FAF7F2;
-  --color-burgundy: #641D32;
-  --color-beige: #EDE5D9;
-  --color-gold: #B69A65;
-  --color-charcoal: #292522;
-  --color-muted: #77716C;
-  --color-border: rgb(100 29 50 / 12%);
-  --color-burgundy-rgb: 100 29 50;
-  --color-wine-900-rgb: 82 23 41;
-  --color-wine-800-rgb: 107 38 60;
-  --color-wine-700-rgb: 130 60 81;
-  --color-ivory-200-rgb: 227 216 200;
-  --color-gold-300-rgb: 209 190 151;
-  --color-gold-500-rgb: 120 98 61;
-  --color-charcoal-rgb: 41 37 34;
-  --color-muted-rgb: 119 113 108;
-  --color-border-rgb: 100 29 50;
+  --color-background: #FFF9F6;
+  --color-burgundy: #401329;
+  --color-beige: #F8E7EE;
+  --color-gold: #B99A62;
+  --color-charcoal: #282329;
+  --color-muted: #766D73;
+  --color-border: rgb(64 19 41 / 12%);
+  --color-burgundy-rgb: 64 19 41;
+  --color-wine-900-rgb: 64 19 41;
+  --color-wine-800-rgb: 100 29 59;
+  --color-wine-700-rgb: 217 27 120;
+  --color-ivory-200-rgb: 242 209 223;
+  --color-gold-300-rgb: 185 154 98;
+  --color-gold-500-rgb: 185 154 98;
+  --color-charcoal-rgb: 40 35 41;
+  --color-muted-rgb: 118 109 115;
+  --color-border-rgb: 64 19 41;
+  --color-rani-rgb: 217 27 120;
+  --color-blush-rgb: 248 231 238;
+  --color-pale-rose-rgb: 242 209 223;
   --radius-control: 0.25rem;
   --radius-card: 0.5rem;
   --radius-panel: 0.75rem;
@@ -51,7 +54,7 @@
   h3,
   h4 {
     color: var(--color-burgundy);
-    font-family: var(--font-cormorant), Georgia, "Times New Roman", serif;
+    font-family: var(--font-playfair), Georgia, "Times New Roman", serif;
   }
 
   ::selection {

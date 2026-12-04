@@ -328,7 +328,7 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
           </section>
 
           <section className="min-w-0 lg:py-4">
-            <Link href={categoryHref} className="text-[9px] font-semibold uppercase tracking-[.22em] text-gold-500 hover:text-wine-800">
+            <Link href={categoryHref} className="text-[9px] font-semibold uppercase tracking-[.22em] text-rani hover:text-wine-800">
               {product.category}
             </Link>
             <h1 className="mt-3 font-display text-[2.65rem] leading-[.98] tracking-[-.02em] text-wine-950 sm:text-5xl">
@@ -509,7 +509,7 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
 
       <section className="border-t border-wine-900/10 bg-ivory-100/50">
         <div className="mx-auto max-w-[1440px] px-4 py-12 sm:px-8 sm:py-16 lg:px-12">
-          <p className="text-[9px] font-semibold uppercase tracking-[.22em] text-gold-500">A considered pairing</p>
+          <p className="text-[9px] font-semibold uppercase tracking-[.22em] text-rani">A considered pairing</p>
           <h2 className="mt-2 font-display text-4xl text-wine-950 sm:text-5xl">Related pieces</h2>
           {catalogueLoading ? (
             <p role="status" className="py-12 text-center text-sm text-ink/60">Finding pieces from this collection…</p>
@@ -544,7 +544,7 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
         <div className="p-5 sm:p-8">
           <div className="flex items-start justify-between gap-5">
             <div>
-              <p className="text-[9px] font-semibold uppercase tracking-[.2em] text-gold-500">Saawariya fit notes</p>
+              <p className="text-[9px] font-semibold uppercase tracking-[.2em] text-rani">Saawariya fit notes</p>
               <h2 id="size-guide-title" className="mt-2 font-display text-3xl text-wine-950">Size guide</h2>
             </div>
             <button

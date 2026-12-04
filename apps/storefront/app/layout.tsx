@@ -1,20 +1,20 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond, DM_Sans } from "next/font/google";
+import { Playfair_Display, Lato } from "next/font/google";
 import "./globals.css";
 import { StoreProvider } from "@/components/store-provider";
 
-const cormorantGaramond = Cormorant_Garamond({
+const playfairDisplay = Playfair_Display({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   display: "swap",
-  variable: "--font-cormorant",
+  variable: "--font-playfair",
 });
 
-const dmSans = DM_Sans({
+const lato = Lato({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["300", "400", "700", "900"],
   display: "swap",
-  variable: "--font-dm-sans",
+  variable: "--font-lato",
 });
 
 export const metadata: Metadata = {
@@ -23,5 +23,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body className={`${cormorantGaramond.variable} ${dmSans.variable} font-sans antialiased`}><StoreProvider>{children}</StoreProvider></body></html>;
+  return <html lang="en"><body className={`${playfairDisplay.variable} ${lato.variable} font-sans antialiased`}><StoreProvider>{children}</StoreProvider></body></html>;
 }

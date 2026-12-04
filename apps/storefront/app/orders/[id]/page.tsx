@@ -93,11 +93,11 @@ export default function OrderDetailsPage() {
         <section className="border border-wine-900/10 bg-white/50 p-5">
           <div className="flex flex-wrap justify-between gap-4">
             <div>
-              <p className="text-[9px] uppercase tracking-widest text-gold-500">Order placed</p>
+              <p className="text-[9px] uppercase tracking-widest text-rani">Order placed</p>
               <p className="mt-1 text-sm text-ink/70">{new Date(order.createdAt).toLocaleString("en-IN")}</p>
             </div>
             <div className="text-right">
-              <p className="text-[9px] uppercase tracking-widest text-gold-500">Current status</p>
+              <p className="text-[9px] uppercase tracking-widest text-rani">Current status</p>
               <p className="mt-1 font-semibold text-wine-900">{order.status.replaceAll("_", " ")}</p>
             </div>
           </div>

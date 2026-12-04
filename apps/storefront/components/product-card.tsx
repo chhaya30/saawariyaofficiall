@@ -9,7 +9,7 @@ import { CatalogueImage } from "@/components/catalogue-image";
 export function ProductCard({ product, index = 0 }: { product: Product; index?: number }) {
   const { wishlist, toggleWishlist, addToBag } = useStore(); const liked = wishlist.includes(product.id);
   return <motion.article initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: .12 }} transition={{ duration: .45, delay: Math.min(index * .06, .24) }} className="group min-w-0">
-    <div className="relative aspect-[3/4] overflow-hidden bg-ivory-100">
+    <div className="relative aspect-[3/4] overflow-hidden bg-blush">
       <Link href={`/products/${product.slug || product.id}`} className="absolute inset-0 z-[1]" aria-label={`View ${product.name}`}><span className="sr-only">View product</span></Link>
       <CatalogueImage src={product.image} alt={product.name} fill sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" className="object-cover transition duration-700 ease-out group-hover:scale-[1.045]" fallbackClassName="text-wine-900/35"/>
       {product.badge && <span className="absolute left-3 top-3 z-[2] bg-ivory-50/90 px-2.5 py-1.5 text-[8px] font-semibold uppercase tracking-[.16em] text-wine-900 backdrop-blur-sm">{product.badge}</span>}

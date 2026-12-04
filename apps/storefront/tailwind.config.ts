@@ -3,6 +3,9 @@ const config: Config = {
   content: ["./app/**/*.{js,ts,jsx,tsx,mdx}", "./components/**/*.{js,ts,jsx,tsx,mdx}", "./features/**/*.{js,ts,jsx,tsx,mdx}"],
   theme: { extend: {
     colors: {
+      rani: "rgb(var(--color-rani-rgb) / <alpha-value>)",
+      blush: "rgb(var(--color-blush-rgb) / <alpha-value>)",
+      rose: "rgb(var(--color-pale-rose-rgb) / <alpha-value>)",
       wine: {
         950: "rgb(var(--color-burgundy-rgb) / <alpha-value>)",
         900: "rgb(var(--color-wine-900-rgb) / <alpha-value>)",
@@ -24,8 +27,8 @@ const config: Config = {
       border: "rgb(var(--color-border-rgb) / <alpha-value>)",
     },
     fontFamily: {
-      display: ["var(--font-cormorant)", "Georgia", "serif"],
-      sans: ["var(--font-dm-sans)", "Arial", "sans-serif"],
+      display: ["var(--font-playfair)", "Georgia", "serif"],
+      sans: ["var(--font-lato)", "Arial", "sans-serif"],
     },
     borderRadius: {
       control: "var(--radius-control)",

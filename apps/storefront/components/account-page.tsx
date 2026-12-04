@@ -405,15 +405,15 @@ export default function AccountPage() {
           <p className="mt-2 text-sm text-ink/60">Signed in as {user.email}</p>
           <div className="mt-5 grid gap-3 sm:grid-cols-3">
             <Link href="/orders" className="border border-wine-900/10 p-4 transition hover:border-wine-900/35">
-              <span className="block text-[9px] uppercase tracking-widest text-gold-500">Orders</span>
+              <span className="block text-[9px] uppercase tracking-widest text-rani">Orders</span>
               <span className="mt-2 block font-display text-xl text-wine-900">View order history</span>
             </Link>
             <Link href="/wishlist" className="border border-wine-900/10 p-4 transition hover:border-wine-900/35">
-              <span className="block text-[9px] uppercase tracking-widest text-gold-500">Saved pieces</span>
+              <span className="block text-[9px] uppercase tracking-widest text-rani">Saved pieces</span>
               <span className="mt-2 block font-display text-xl text-wine-900">Open wishlist</span>
             </Link>
             <a href="#addresses" className="border border-wine-900/10 p-4 transition hover:border-wine-900/35">
-              <span className="block text-[9px] uppercase tracking-widest text-gold-500">Delivery</span>
+              <span className="block text-[9px] uppercase tracking-widest text-rani">Delivery</span>
               <span className="mt-2 block font-display text-xl text-wine-900">{addresses.length} saved {addresses.length === 1 ? "address" : "addresses"}</span>
             </a>
           </div>

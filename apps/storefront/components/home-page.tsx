@@ -40,8 +40,8 @@ export function HomePage() {
             transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
             className="relative z-10"
           >
-            <p className="mb-6 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[.24em] text-gold-500 sm:text-xs">
-              <span className="h-px w-8 bg-gold-500" />
+            <p className="mb-6 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[.24em] text-rani sm:text-xs">
+              <span className="h-px w-8 bg-gold-500" aria-hidden="true" />
               Saawariya · Occasionwear for your story
             </p>
             <h1 className="font-display text-[clamp(3.3rem,6.6vw,6.8rem)] leading-[.88] tracking-[-.04em] text-wine-950">
@@ -100,7 +100,7 @@ export function HomePage() {
         <div className="mx-auto max-w-[1440px] px-5 py-16 sm:px-8 sm:py-20 lg:px-12 lg:py-24">
           <div className="mb-8 flex items-end justify-between gap-4 sm:mb-10">
             <div>
-              <p className="mb-3 text-[9px] font-semibold uppercase tracking-[.23em] text-gold-500">The Saawariya wardrobe</p>
+              <p className="mb-3 text-[9px] font-semibold uppercase tracking-[.23em] text-rani">The Saawariya wardrobe</p>
               <h2 className="font-display text-4xl leading-none tracking-tight text-wine-950 sm:text-5xl lg:text-6xl">Shop Our Collections</h2>
             </div>
             <Link href="/collections" className="inline-flex shrink-0 items-center gap-2 border-b border-wine-900/25 pb-1 text-[9px] font-semibold uppercase tracking-[.14em] text-wine-800 sm:text-[10px]">
@@ -158,7 +158,7 @@ export function HomePage() {
                             <div className="flex items-center gap-3 text-[8px] font-semibold uppercase tracking-[.2em] text-wine-800">
                               <span>Collection</span>
                               <span className="h-px flex-1 bg-gold-500/40" />
-                              <span className="text-gold-500">{String(index + 1).padStart(2, "0")}</span>
+                              <span className="text-wine-800">{String(index + 1).padStart(2, "0")}</span>
                             </div>
                             <div>
                               <h3 className="font-display text-xl leading-tight text-wine-950 sm:text-2xl">{category.name}</h3>
@@ -186,7 +186,7 @@ export function HomePage() {
       <section id="new-arrivals" className="scroll-mt-24 mx-auto max-w-[1440px] px-5 py-16 sm:px-8 sm:py-20 lg:px-12 lg:py-24">
         <div className="mb-8 flex items-end justify-between gap-4 sm:mb-10">
           <div>
-            <p className="mb-3 text-[9px] font-semibold uppercase tracking-[.23em] text-gold-500">Just added to the catalogue</p>
+            <p className="mb-3 text-[9px] font-semibold uppercase tracking-[.23em] text-rani">Just added to the catalogue</p>
             <h2 className="font-display text-4xl leading-none tracking-tight text-wine-950 sm:text-5xl lg:text-6xl">New Arrivals</h2>
           </div>
           {!loading && !error && newArrivals.length > 0 && (
@@ -212,7 +212,7 @@ export function HomePage() {
         <div className="mx-auto max-w-[1440px] px-5 py-16 sm:px-8 sm:py-20 lg:px-12 lg:py-24">
           <div className="mb-8 flex items-end justify-between gap-4 sm:mb-10">
             <div>
-              <p className="mb-3 text-[9px] font-semibold uppercase tracking-[.23em] text-gold-500">Selected in the catalogue</p>
+              <p className="mb-3 text-[9px] font-semibold uppercase tracking-[.23em] text-rani">Selected in the catalogue</p>
               <h2 className="font-display text-4xl leading-none tracking-tight text-wine-950 sm:text-5xl lg:text-6xl">Featured Edit</h2>
             </div>
             <Link href="/collections/bestsellers" className="inline-flex shrink-0 items-center gap-2 border-b border-wine-900/25 pb-1 text-[9px] font-semibold uppercase tracking-[.14em] text-wine-800 sm:text-[10px]">
@@ -300,15 +300,15 @@ export function HomePage() {
             </div>
           </div>
           <div className="py-4 lg:py-10">
-            <p className="mb-4 text-[9px] font-semibold uppercase tracking-[.24em] text-gold-500">The Saawariya feeling</p>
+            <p className="mb-4 text-[9px] font-semibold uppercase tracking-[.24em] text-rani">The Saawariya feeling</p>
             <h2 className="max-w-xl font-display text-5xl leading-[.98] tracking-tight text-wine-950 sm:text-6xl lg:text-7xl">
-              Not just what you wear. <em className="font-normal text-wine-700">What you remember.</em>
+              Indian fashion, <em className="font-normal text-rani">considered for you.</em>
             </h2>
             <p className="mt-6 max-w-lg text-sm leading-7 text-ink/70">
-              We believe the most beautiful clothes carry more than a silhouette. They hold a blessing, a familiar scent, a hand-me-down story, a moment you wish could last a little longer.
+              Saawariya is an Indian clothing brand offering sarees, lehengas, dresses, bridal collections and silk collections.
             </p>
             <p className="mt-3 max-w-lg text-sm leading-7 text-ink/70">
-              Saawariya brings together the poetry of Indian craft and the ease of modern dressing — with thoughtful details in every thread.
+              The catalogue brings Indian occasionwear and ethnic fashion together in a contemporary edit.
             </p>
             <Link href="/our-story" className="group mt-8 inline-flex items-center gap-3 border-b border-wine-900/35 pb-2 text-[10px] font-semibold uppercase tracking-[.17em] text-wine-900">
               Meet our story <ArrowRight size={15} className="transition group-hover:translate-x-1" />
@@ -317,20 +317,21 @@ export function HomePage() {
         </div>
       </section>
 
-      <section id="newsletter" className="relative overflow-hidden bg-wine-900 text-ivory-50">
-        <div className="absolute -right-12 -top-24 h-72 w-72 rounded-full border border-gold-300/20 sm:h-96 sm:w-96" aria-hidden="true" />
-        <div className="absolute -right-2 -top-14 h-52 w-52 rounded-full border border-gold-300/20 sm:h-72 sm:w-72" aria-hidden="true" />
-        <div className="relative mx-auto flex max-w-[1440px] flex-col items-start justify-between gap-7 px-6 py-12 sm:px-10 sm:py-16 lg:flex-row lg:items-center lg:px-16">
-          <div>
-            <p className="mb-3 text-[9px] uppercase tracking-[.24em] text-gold-300">A note from Saawariya</p>
-            <h2 className="font-display text-4xl leading-none text-ivory-50 sm:text-5xl lg:text-6xl">Letters for the moments ahead.</h2>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-ivory-50/70">
-              Newsletter sign-up is not available until an email service is connected.
-            </p>
-          </div>
-          <Link href="/contact" className="group inline-flex items-center gap-4 border border-gold-300/70 px-6 py-4 text-[10px] font-semibold uppercase tracking-[.17em] transition hover:bg-gold-300 hover:text-wine-950">
-            Contact Saawariya <ArrowRight size={15} className="transition group-hover:translate-x-1" />
-          </Link>
+      <section className="bg-wine-950 text-ivory-50">
+        <div className="mx-auto grid max-w-[1440px] gap-px bg-gold-300/20 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-2 lg:px-12 lg:py-24">
+          <article className="bg-wine-950 px-6 py-10 sm:px-10 lg:pr-16">
+            <p className="mb-4 text-[9px] font-bold uppercase tracking-[.24em] text-gold-300">Quality assurance</p>
+            <h2 className="font-display text-4xl leading-tight text-ivory-50 sm:text-5xl">Checked twice before dispatch.</h2>
+            <p className="mt-5 max-w-md text-sm leading-7 text-ivory-50/70">Every product is checked twice before it leaves Saawariya.</p>
+          </article>
+          <article className="bg-wine-950 px-6 py-10 sm:px-10 lg:pl-16">
+            <p className="mb-4 text-[9px] font-bold uppercase tracking-[.24em] text-gold-300">Saawariya, beyond borders</p>
+            <h2 className="font-display text-4xl leading-tight text-ivory-50 sm:text-5xl">National and international orders.</h2>
+            <p className="mt-5 max-w-md text-sm leading-7 text-ivory-50/70">Saawariya accepts orders across India and internationally. Available destinations and delivery details are confirmed as they are shared.</p>
+            <Link href="/contact" className="mt-7 inline-flex items-center gap-3 border-b border-gold-300/70 pb-2 text-[10px] font-bold uppercase tracking-[.17em] text-gold-300">
+              Contact Saawariya <ArrowRight size={15} />
+            </Link>
+          </article>
         </div>
       </section>
 
