@@ -1,0 +1,35 @@
+{
+  "name": "saawariya-commerce",
+  "version": "0.2.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace @saawariya/storefront",
+    "dev:storefront": "npm run dev --workspace @saawariya/storefront",
+    "dev:api": "npm run dev --workspace @saawariya/api",
+    "build": "npm run build --workspace @saawariya/storefront",
+    "build:api": "npm run build --workspace @saawariya/api",
+    "lint": "npm run lint --workspace @saawariya/storefront",
+    "db:generate": "npm run db:generate --workspace @saawariya/api",
+    "db:migrate": "npm run db:migrate --workspace @saawariya/api",
+    "db:seed": "npm run db:seed --workspace @saawariya/api",
+    "db:deploy": "npm run db:deploy --workspace @saawariya/api",
+    "typecheck:storefront": "npx tsc --noEmit -p apps/storefront/tsconfig.json",
+    "typecheck:api": "npx tsc --noEmit -p apps/api/tsconfig.json",
+    "test:smoke": "node scripts/smoke-test.mjs",
+    "test:cart": "npm run test:cart --workspace @saawariya/api",
+    "test:payments": "npm run test:payments --workspace @saawariya/api",
+    "db:validate": "npm run db:validate --workspace @saawariya/api"
+  },
+  "dependencies": {
+    "@nestjs/common": "^12.6.3"
+  },
+  "overrides": {
+    "next@^15.5.29": {
+      "postcss": "8.5.31"
+    }
+  }
+}

@@ -1,0 +1,319 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  CUSTOMER
+  ADMIN
+  STAFF
+}
+
+enum ProductStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+enum OrderStatus {
+  PENDING
+  PAYMENT_PENDING
+  CONFIRMED
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  RETURNED
+}
+
+enum PaymentStatus {
+  CREATED
+  AUTHORIZED
+  CAPTURED
+  FAILED
+  REFUNDED
+}
+
+enum CartActivityType {
+  ADD_TO_CART
+  REMOVE_FROM_CART
+  CART_QUANTITY_UPDATED
+  CHECKOUT_STARTED
+  PURCHASE_COMPLETED
+  CART_MERGED
+}
+
+model User {
+  id           String      @id @default(uuid()) @db.Uuid
+  name         String
+  email        String      @unique
+  phone        String?     @unique
+  passwordHash String
+  role         UserRole    @default(CUSTOMER)
+  isActive     Boolean     @default(true)
+  addresses    Address[]
+  orders       Order[]
+  cart         Cart?
+  cartActivityEvents CartActivityEvent[]
+  wishlist     WishlistItem[]
+  storeSales   StoreSale[]
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  @@index([role, isActive])
+}
+
+model Address {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @db.Uuid
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label       String?
+  fullName    String
+  phone       String
+  line1       String
+  line2       String?
+  city        String
+  state       String
+  postalCode  String
+  country     String   @default("India")
+  isDefault   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  @@index([userId])
+}
+
+model Category {
+  id          String    @id @default(uuid()) @db.Uuid
+  name        String
+  slug        String    @unique
+  description String?
+  imageUrl    String?
+  isActive    Boolean   @default(true)
+  sortOrder   Int       @default(0)
+  products    Product[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Product {
+  id            String        @id @default(uuid()) @db.Uuid
+  categoryId    String?       @db.Uuid
+  category      Category?     @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  name          String
+  slug          String        @unique
+  description   String        @db.Text
+  shortDescription String?
+  status        ProductStatus @default(DRAFT)
+  basePrice     Decimal       @db.Decimal(10, 2)
+  compareAtPrice Decimal?     @db.Decimal(10, 2)
+  currency      String        @default("INR")
+  tags          String[]      @default([])
+  isFeatured    Boolean       @default(false)
+  media         ProductMedia[]
+  variants      ProductVariant[]
+  cartActivityEvents CartActivityEvent[]
+  cartItems     CartItem[]
+  orderItems    OrderItem[]
+  wishlist      WishlistItem[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  @@index([status, isFeatured])
+  @@index([categoryId, status])
+}
+
+model ProductMedia {
+  id        String   @id @default(uuid()) @db.Uuid
+  productId String   @db.Uuid
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  url       String
+  alt       String?
+  kind      String   @default("IMAGE")
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  @@index([productId, sortOrder])
+}
+
+model ProductVariant {
+  id           String   @id @default(uuid()) @db.Uuid
+  productId    String   @db.Uuid
+  product      Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sku          String   @unique
+  size         String?
+  color        String?
+  price        Decimal? @db.Decimal(10, 2)
+  onHand       Int      @default(0)
+  reserved     Int      @default(0)
+  isActive     Boolean  @default(true)
+  cartItems    CartItem[]
+  orderItems   OrderItem[]
+  inventoryEvents InventoryEvent[]
+  cartActivityEvents CartActivityEvent[]
+  storeSales      StoreSale[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  @@index([productId, isActive])
+}
+
+model Cart {
+  id        String     @id @default(uuid()) @db.Uuid
+  userId    String     @unique @db.Uuid
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     CartItem[]
+  activityEvents CartActivityEvent[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+model CartItem {
+  id        String         @id @default(uuid()) @db.Uuid
+  cartId    String         @db.Uuid
+  cart      Cart           @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  productId String         @db.Uuid
+  product   Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variantId String?        @db.Uuid
+  variant   ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  quantity  Int            @default(1)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  @@unique([cartId, productId, variantId])
+}
+
+model CartActivityEvent {
+  id               String           @id @default(uuid()) @db.Uuid
+  eventKey         String           @unique @db.VarChar(180)
+  eventType        CartActivityType
+  cartId           String?          @db.Uuid
+  cart             Cart?            @relation(fields: [cartId], references: [id], onDelete: SetNull)
+  anonymousCartId  String?          @db.Uuid
+  customerId       String?          @db.Uuid
+  customer          User?            @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  productId        String?          @db.Uuid
+  product          Product?         @relation(fields: [productId], references: [id], onDelete: SetNull)
+  variantId        String?          @db.Uuid
+  variant          ProductVariant?  @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  orderId          String?          @db.Uuid
+  order            Order?           @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  quantity         Int?
+  previousQuantity Int?
+  itemCount        Int              @default(0)
+  occurredAt       DateTime         @default(now())
+  createdAt        DateTime         @default(now())
+
+  @@unique([orderId, eventType, productId, variantId])
+  @@index([eventType, occurredAt])
+  @@index([cartId, occurredAt])
+  @@index([anonymousCartId, occurredAt])
+  @@index([productId, eventType, occurredAt])
+  @@index([orderId, eventType])
+  @@index([customerId, occurredAt])
+}
+
+model Order {
+  id              String        @id @default(uuid()) @db.Uuid
+  orderNumber     String        @unique
+  userId          String        @db.Uuid
+  user            User          @relation(fields: [userId], references: [id])
+  status          OrderStatus   @default(PENDING)
+  subtotal        Decimal       @db.Decimal(10, 2)
+  discountTotal   Decimal       @default(0) @db.Decimal(10, 2)
+  shippingTotal   Decimal       @default(0) @db.Decimal(10, 2)
+  taxTotal        Decimal       @default(0) @db.Decimal(10, 2)
+  grandTotal      Decimal       @db.Decimal(10, 2)
+  currency        String        @default("INR")
+  shippingAddress Json
+  items           OrderItem[]
+  payments        Payment[]
+  cartActivityEvents CartActivityEvent[]
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  reservationExpiresAt DateTime?
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+model OrderItem {
+  id          String         @id @default(uuid()) @db.Uuid
+  orderId     String         @db.Uuid
+  order       Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId   String         @db.Uuid
+  product     Product        @relation(fields: [productId], references: [id])
+  variantId   String?        @db.Uuid
+  variant     ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  productName String
+  sku         String?
+  quantity    Int
+  unitPrice   Decimal        @db.Decimal(10, 2)
+  lineTotal   Decimal        @db.Decimal(10, 2)
+  createdAt   DateTime       @default(now())
+}
+
+model Payment {
+  id                String        @id @default(uuid()) @db.Uuid
+  orderId           String        @db.Uuid
+  order             Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  provider          String
+  providerPaymentId String?
+  providerOrderId   String?
+  status            PaymentStatus @default(CREATED)
+  amount            Decimal       @db.Decimal(10, 2)
+  currency          String        @default("INR")
+  idempotencyKey    String?       @unique
+  rawEvent          Json?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  @@index([orderId, status])
+}
+
+model InventoryEvent {
+  id          String         @id @default(uuid()) @db.Uuid
+  variantId   String         @db.Uuid
+  variant     ProductVariant @relation(fields: [variantId], references: [id])
+  eventType   String
+  quantity    Int
+  reference   String?
+  note        String?
+  actorUserId String?        @db.Uuid
+  createdAt   DateTime       @default(now())
+  @@index([variantId, createdAt])
+}
+
+model WishlistItem {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String   @db.Uuid
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@unique([userId, productId])
+}
+
+
+model StoreSale {
+  id          String         @id @default(uuid()) @db.Uuid
+  receiptNo   String         @unique
+  variantId   String         @db.Uuid
+  variant     ProductVariant @relation(fields: [variantId], references: [id])
+  quantity    Int
+  unitPrice   Decimal        @db.Decimal(10, 2)
+  total       Decimal        @db.Decimal(10, 2)
+  actorUserId String         @db.Uuid
+  actor       User           @relation(fields: [actorUserId], references: [id])
+  note        String?
+  createdAt   DateTime       @default(now())
+  @@index([createdAt])
+  @@index([variantId, createdAt])
+}
+
+
+model WebhookEvent {
+  id              String   @id @default(uuid()) @db.Uuid
+  providerEventId String   @unique
+  eventType       String
+  payload         Json
+  processedAt     DateTime?
+  processingError String?  @db.Text
+  receivedAt      DateTime @default(now())
+  @@index([processedAt, receivedAt])
+}

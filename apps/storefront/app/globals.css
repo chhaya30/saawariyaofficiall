@@ -1,0 +1,120 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --color-background: #FAF7F2;
+  --color-burgundy: #641D32;
+  --color-beige: #EDE5D9;
+  --color-gold: #B69A65;
+  --color-charcoal: #292522;
+  --color-muted: #77716C;
+  --color-border: rgb(100 29 50 / 12%);
+  --color-burgundy-rgb: 100 29 50;
+  --color-wine-900-rgb: 82 23 41;
+  --color-wine-800-rgb: 107 38 60;
+  --color-wine-700-rgb: 130 60 81;
+  --color-ivory-200-rgb: 227 216 200;
+  --color-gold-300-rgb: 209 190 151;
+  --color-gold-500-rgb: 120 98 61;
+  --color-charcoal-rgb: 41 37 34;
+  --color-muted-rgb: 119 113 108;
+  --color-border-rgb: 100 29 50;
+  --radius-control: 0.25rem;
+  --radius-card: 0.5rem;
+  --radius-panel: 0.75rem;
+  --space-page: clamp(1.25rem, 4vw, 3rem);
+  --space-section: clamp(3rem, 7vw, 6rem);
+  --space-grid: clamp(0.75rem, 2vw, 1.25rem);
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    background: var(--color-background);
+    color: var(--color-charcoal);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    color: var(--color-burgundy);
+    font-family: var(--font-cormorant), Georgia, "Times New Roman", serif;
+  }
+
+  ::selection {
+    background: var(--color-gold);
+    color: var(--color-burgundy);
+  }
+
+  button,
+  a,
+  input {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid rgb(var(--color-gold-500-rgb));
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-control px-5 py-3 text-xs font-semibold tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 focus-visible:ring-offset-2 focus-visible:ring-offset-ivory-50;
+  }
+
+  .btn-primary {
+    @apply bg-wine-900 text-ivory-50 hover:bg-wine-800;
+  }
+
+  .btn-secondary {
+    @apply border border-wine-900/20 bg-ivory-100 text-wine-900 hover:bg-ivory-200;
+  }
+
+  .btn-outline {
+    @apply border border-wine-900/40 bg-transparent text-wine-900 hover:bg-wine-900 hover:text-ivory-50;
+  }
+
+  .surface-card {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background: var(--color-background);
+  }
+
+  .caption {
+    @apply text-xs leading-relaxed text-muted;
+  }
+
+  .label {
+    @apply text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-wine-800;
+  }
+
+  .page-gutter {
+    padding-inline: var(--space-page);
+  }
+
+  .section-spacing {
+    padding-block: var(--space-section);
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+.text-balance { text-wrap: balance; }

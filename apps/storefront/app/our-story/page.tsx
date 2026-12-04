@@ -1,0 +1,2 @@
+import { SimplePage } from "@/components/simple-page";
+export default function Page(){return <SimplePage eyebrow="The Saawariya feeling" title="Made for the moments that matter." description="We bring together the poetry of Indian craft and the ease of modern dressing. Our design language celebrates thoughtful detail, expressive colour and pieces that feel personal — from the first fitting to the family photographs years later."/>}
