@@ -51,3 +51,6 @@ id_ed25519*
 *-dump.sql
 dump.sql
 database.sql
+
+# Local database backup
+saawariya_backup.dump
