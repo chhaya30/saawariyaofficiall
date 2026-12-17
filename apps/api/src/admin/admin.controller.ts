@@ -18,6 +18,10 @@ function assertStaff(req: AuthenticatedRequest) {
   if (!['ADMIN', 'STAFF'].includes(req.user.role)) throw new ForbiddenException('Staff access required');
 }
 
+function assertAdmin(req: AuthenticatedRequest) {
+  if (req.user.role !== 'ADMIN') throw new ForbiddenException('Admin access required');
+}
+
 @Controller('admin/products')
 @UseGuards(JwtAuthGuard)
 export class AdminController {
@@ -176,6 +180,12 @@ export class AdminOrdersController {
   ) {
     assertStaff(req);
     return this.admin.listOrders({ page, pageSize, search, status, from, to });
+  }
+
+  @Get('reconciliation')
+  reconciliation(@Req() req: AuthenticatedRequest) {
+    assertAdmin(req);
+    return this.admin.listPaymentsNeedingReconciliation();
   }
 
   @Get(':id')

@@ -18,11 +18,18 @@ type OrderDetail = Omit<OrderSummary, "items"> & {
   items: Array<{ productName: string; sku: string | null; quantity: number; unitPrice: string | number; lineTotal: string | number }>;
 };
 type PageResult = { items: OrderSummary[]; total: number; page: number; pageSize: number };
+type ReconciliationPayment = {
+  id: string; provider: string; providerPaymentId: string | null; amount: string | number; currency: string;
+  updatedAt: string; reasons: Array<"RECONCILIATION_REQUIRED" | "ORDER_CANCELLED">;
+  order: { id: string; orderNumber: string; status: string; grandTotal: string | number; currency: string; user: { name: string; email: string } };
+};
 const money = (value: number | string, currency = "INR") => new Intl.NumberFormat("en-IN", { style: "currency", currency, maximumFractionDigits: 2 }).format(Number(value) || 0);
 
 export default function AdminOrdersPage() {
   const [token, setToken] = useState("");
   const [orders, setOrders] = useState<OrderSummary[]>([]);
+  const [reconciliationPayments, setReconciliationPayments] = useState<ReconciliationPayment[]>([]);
+  const [reconciliationMessage, setReconciliationMessage] = useState("Loading captured payments requiring review.");
   const [selected, setSelected] = useState<OrderDetail | null>(null);
   const [selectedId, setSelectedId] = useState("");
   const [search, setSearch] = useState("");
@@ -55,6 +62,13 @@ export default function AdminOrdersPage() {
       }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not load orders.");
+    }
+    try {
+      const reconciliation = await request("/admin/orders/reconciliation") as ReconciliationPayment[];
+      setReconciliationPayments(reconciliation);
+      setReconciliationMessage(reconciliation.length ? "" : "No captured payments need reconciliation.");
+    } catch (error) {
+      setReconciliationMessage(error instanceof Error ? error.message : "Could not load payments needing reconciliation.");
     } finally { setBusy(false); }
   }, [from, page, request, search, selectedId, status, to, token]);
   useEffect(() => { void refresh(); }, [refresh]);
@@ -88,6 +102,17 @@ export default function AdminOrdersPage() {
       <div className="mt-6 flex flex-wrap items-end justify-between gap-4"><div><p className="text-[9px] uppercase tracking-[.2em] text-gold-500">Saawariya Studio</p><h1 className="mt-2 font-display text-4xl text-wine-950">Customer orders</h1><p className="mt-2 text-sm text-ink/55">Filter orders, view customer and delivery details, and advance fulfillment safely.</p></div><button onClick={() => void refresh()} disabled={!token || busy} className="inline-flex items-center gap-2 border border-wine-900/20 px-4 py-2 text-xs disabled:opacity-50"><RefreshCw size={14} className={busy ? "animate-spin" : ""}/> Refresh</button></div>
       {message && <p role="status" className="mt-5 border border-wine-900/10 bg-white p-4 text-sm">{message}</p>}
       {!token && <p className="mt-5 text-sm">Admin session unavailable. Please sign in again.</p>}
+      {token && <section className="mt-6 border border-amber-900/20 bg-amber-50/60 p-5">
+        <h2 className="font-display text-2xl text-wine-900">Captured payments needing reconciliation</h2>
+        <p className="mt-1 text-xs text-ink/60">Manual review only. No refunds are issued from this list.</p>
+        {reconciliationMessage && <p role="status" className="mt-4 text-sm">{reconciliationMessage}</p>}
+        <div className="mt-3 grid gap-3 md:grid-cols-2">{reconciliationPayments.map(payment => <article key={payment.id} className="border border-amber-900/15 bg-white p-4">
+          <div className="flex flex-wrap justify-between gap-2"><button type="button" onClick={() => void openOrder(payment.order.id)} className="font-semibold text-wine-900 underline">{payment.order.orderNumber}</button><span className="text-sm font-semibold">{money(payment.amount, payment.currency)}</span></div>
+          <p className="mt-2 text-xs text-ink/60">{payment.order.status.replaceAll("_", " ")} · {payment.provider} · {payment.providerPaymentId || "Provider payment ID unavailable"}</p>
+          <p className="mt-1 text-xs text-ink/60">{payment.order.user.name} · {payment.order.user.email}</p>
+          <ul className="mt-3 list-disc pl-5 text-xs text-red-800">{payment.reasons.map(reason => <li key={reason}>{reason === "ORDER_CANCELLED" ? "Order was cancelled after payment capture" : "Payment is flagged for reconciliation"}</li>)}</ul>
+        </article>)}</div>
+      </section>}
       {token && <div className="mt-6 grid gap-6 xl:grid-cols-[.9fr_1.1fr]">
         <section className="h-fit border border-wine-900/10 bg-white">
           <form onSubmit={applyFilters} className="grid gap-2 border-b p-4 sm:grid-cols-2">

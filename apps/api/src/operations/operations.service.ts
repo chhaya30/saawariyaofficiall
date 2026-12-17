@@ -3,6 +3,19 @@ import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { OperationsGateway } from './operations.gateway';
 
+const KOLKATA_OFFSET_MS = (5 * 60 + 30) * 60 * 1000;
+
+function startOfDayInKolkata(now: Date) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+  }).formatToParts(now);
+  const part = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find(value => value.type === type)?.value);
+  return new Date(Date.UTC(part('year'), part('month') - 1, part('day')) - KOLKATA_OFFSET_MS);
+}
+
 @Injectable()
 export class OperationsService {
   constructor(private readonly prisma: PrismaService, private readonly gateway: OperationsGateway) {}
@@ -28,9 +41,13 @@ export class OperationsService {
       if (!variant) throw new NotFoundException('Variant not found');
       const nextOnHand = variant.onHand + delta;
       if (nextOnHand < variant.reserved || nextOnHand < 0) throw new BadRequestException('Adjustment cannot reduce stock below reserved quantity');
-      const updated = await tx.productVariant.update({ where: { id: variantId }, data: { onHand: nextOnHand } });
+      const updated = await tx.productVariant.updateMany({
+        where: { id: variantId, onHand: variant.onHand, reserved: variant.reserved },
+        data: { onHand: nextOnHand },
+      });
+      if (updated.count !== 1) throw new BadRequestException('Inventory changed during adjustment; please retry');
       await tx.inventoryEvent.create({ data: { variantId, eventType: 'MANUAL_ADJUSTMENT', quantity: delta, note: note?.slice(0, 500), actorUserId } });
-      return { variantId, productId: variant.productId, productName: variant.product.name, onHand: updated.onHand, reserved: updated.reserved, available: updated.onHand - updated.reserved };
+      return { variantId, productId: variant.productId, productName: variant.product.name, onHand: nextOnHand, reserved: variant.reserved, available: nextOnHand - variant.reserved };
     });
     this.gateway.emitInventoryUpdate({ ...result, reason: 'manual-adjustment', occurredAt: new Date().toISOString() });
     return result;
@@ -43,8 +60,11 @@ export class OperationsService {
       const available = variant.onHand - variant.reserved;
       if (quantity < 1 || !Number.isInteger(quantity)) throw new BadRequestException('quantity must be a positive integer');
       if (available < quantity) throw new BadRequestException(`Insufficient available stock. Available: ${Math.max(0, available)}`);
-      const updated = await tx.productVariant.updateMany({ where: { id: variantId, onHand: { gte: quantity + variant.reserved } }, data: { onHand: { decrement: quantity } } });
-      if (updated.count !== 1) throw new BadRequestException('Stock changed during sale; refresh inventory and retry');
+      const updated = await tx.productVariant.updateMany({
+        where: { id: variantId, onHand: variant.onHand, reserved: variant.reserved },
+        data: { onHand: variant.onHand - quantity },
+      });
+      if (updated.count !== 1) throw new BadRequestException('Inventory changed during sale; please retry');
       const unitPrice = variant.price ?? variant.product.basePrice;
       const total = unitPrice.mul(quantity);
       const sale = await tx.storeSale.create({ data: { receiptNo: `SW-${Date.now()}-${randomUUID().slice(0, 8).toUpperCase()}`, variantId, quantity, unitPrice, total, actorUserId, note: note?.slice(0, 500) }, include: { variant: { include: { product: true } } } });
@@ -56,13 +76,13 @@ export class OperationsService {
     return result;
   }
 
-  async dashboard() {
+  async dashboard(now = new Date()) {
     // Opportunistic cleanup; production should also invoke this from a scheduled worker.
     const [variants, recentSales, recentEvents, salesAgg] = await Promise.all([
       this.prisma.productVariant.findMany({ where: { isActive: true, product: { status: 'ACTIVE' } }, select: { onHand: true, reserved: true } }),
       this.prisma.storeSale.findMany({ take: 8, orderBy: { createdAt: 'desc' }, include: { variant: { include: { product: { select: { name: true } } } } } }),
       this.prisma.inventoryEvent.findMany({ take: 8, orderBy: { createdAt: 'desc' }, include: { variant: { include: { product: { select: { name: true } } } } } }),
-      this.prisma.storeSale.aggregate({ _sum: { total: true, quantity: true }, _count: { id: true }, where: { createdAt: { gte: new Date(new Date().setHours(0, 0, 0, 0)) } } }),
+      this.prisma.storeSale.aggregate({ _sum: { total: true, quantity: true }, _count: { id: true }, where: { createdAt: { gte: startOfDayInKolkata(now) } } }),
     ]);
     const lowStockCount = variants.filter(v => v.onHand - v.reserved <= 5).length;
     return { inventory: { variantCount: variants.length, onHand: variants.reduce((s, v) => s + v.onHand, 0), reserved: variants.reduce((s, v) => s + v.reserved, 0), available: variants.reduce((s, v) => s + v.onHand - v.reserved, 0), lowStockCount }, todayStoreSales: { receipts: salesAgg._count.id, units: salesAgg._sum.quantity ?? 0, revenue: salesAgg._sum.total ?? 0 }, recentSales, recentInventoryEvents: recentEvents };

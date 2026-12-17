@@ -382,6 +382,56 @@ export class AdminService {
     return { items, total, page, pageSize };
   }
 
+  async listPaymentsNeedingReconciliation() {
+    const payments = await this.prisma.payment.findMany({
+      where: {
+        status: 'CAPTURED',
+        OR: [
+          { rawEvent: { path: ['reconciliationRequired'], equals: true } },
+          { order: { is: { status: 'CANCELLED' } } },
+        ],
+      },
+      orderBy: { updatedAt: 'desc' },
+      select: {
+        id: true,
+        provider: true,
+        providerPaymentId: true,
+        amount: true,
+        currency: true,
+        rawEvent: true,
+        updatedAt: true,
+        order: {
+          select: {
+            id: true,
+            orderNumber: true,
+            status: true,
+            grandTotal: true,
+            currency: true,
+            user: { select: { name: true, email: true } },
+          },
+        },
+      },
+    });
+    return payments.map(payment => {
+      const event = payment.rawEvent;
+      const wasFlagged = typeof event === 'object' && event !== null && !Array.isArray(event) &&
+        event.reconciliationRequired === true;
+      return {
+        id: payment.id,
+        provider: payment.provider,
+        providerPaymentId: payment.providerPaymentId,
+        amount: payment.amount,
+        currency: payment.currency,
+        updatedAt: payment.updatedAt,
+        order: payment.order,
+        reasons: [
+          ...(wasFlagged ? ['RECONCILIATION_REQUIRED'] : []),
+          ...(payment.order.status === 'CANCELLED' ? ['ORDER_CANCELLED'] : []),
+        ],
+      };
+    });
+  }
+
   getOrder(id: string) {
     return this.prisma.order.findUnique({
       where: { id },

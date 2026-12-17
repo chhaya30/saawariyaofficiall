@@ -1,5 +1,7 @@
-import { IsIn, IsObject, IsOptional, IsString, IsUUID, ValidateNested, IsArray, ArrayMinSize, IsInt, Min, Max, MaxLength, MinLength } from 'class-validator';
+import { IsIn, IsObject, IsOptional, IsString, IsUUID, ValidateNested, IsArray, ArrayMinSize, ArrayMaxSize, IsInt, Min, Max, MaxLength, MinLength } from 'class-validator';
 import { Type } from 'class-transformer';
+
+export const MAX_CHECKOUT_LINES = 20;
 
 class CheckoutItemDto {
   @IsUUID() variantId!: string;
@@ -18,7 +20,7 @@ class ShippingAddressDto {
 }
 
 export class CreateCheckoutDto {
-  @IsArray() @ArrayMinSize(1) @ValidateNested({ each: true }) @Type(() => CheckoutItemDto)
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(MAX_CHECKOUT_LINES) @ValidateNested({ each: true }) @Type(() => CheckoutItemDto)
   items!: CheckoutItemDto[];
 
   @IsObject() @ValidateNested() @Type(() => ShippingAddressDto)

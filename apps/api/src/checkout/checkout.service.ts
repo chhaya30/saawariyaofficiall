@@ -1,4 +1,4 @@
-import { BadGatewayException, BadRequestException, ConflictException, Injectable, InternalServerErrorException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { BadGatewayException, BadRequestException, ConflictException, Injectable, InternalServerErrorException, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHash, createHmac, timingSafeEqual } from 'crypto';
 import { isUUID } from 'class-validator';
@@ -6,7 +6,7 @@ import { CartActivityType, Prisma } from '@prisma/client';
 import Razorpay = require('razorpay');
 import { PrismaService } from '../prisma/prisma.service';
 import { CartActivityService } from '../cart/cart-activity.service';
-import { CreateCheckoutDto } from './dto/create-checkout.dto';
+import { CreateCheckoutDto, MAX_CHECKOUT_LINES } from './dto/create-checkout.dto';
 import { VerifyRazorpayPaymentDto } from './dto/verify-razorpay-payment.dto';
 
 type RazorpayPaymentSnapshot = {
@@ -24,10 +24,13 @@ type CheckoutPaymentWithOrder = Prisma.PaymentGetPayload<{
 
 @Injectable()
 export class CheckoutService {
+  private readonly logger = new Logger(CheckoutService.name);
   private razorpay?: Razorpay;
   private readonly razorpayKeyId?: string;
   private readonly razorpayKeySecret?: string;
   private readonly razorpayWebhookSecret?: string;
+  private readonly codMaxOrderInr: number;
+  private readonly codMaxOpenOrders: number;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -37,6 +40,8 @@ export class CheckoutService {
     this.razorpayKeyId = this.config.get<string>('RAZORPAY_KEY_ID')?.trim();
     this.razorpayKeySecret = this.config.get<string>('RAZORPAY_KEY_SECRET')?.trim();
     this.razorpayWebhookSecret = this.config.get<string>('RAZORPAY_WEBHOOK_SECRET')?.trim();
+    this.codMaxOrderInr = this.readPositiveConfig('COD_MAX_ORDER_INR', 10000);
+    this.codMaxOpenOrders = this.readPositiveConfig('COD_MAX_OPEN_ORDERS', 3, true);
     if (this.razorpayKeyId && this.razorpayKeySecret) {
       this.razorpay = new Razorpay({ key_id: this.razorpayKeyId, key_secret: this.razorpayKeySecret });
     }
@@ -58,6 +63,9 @@ export class CheckoutService {
       return this.reuseExistingCheckout(existingPayment, userId, dto);
     }
 
+    if (dto.items.length > MAX_CHECKOUT_LINES) {
+      throw new BadRequestException(`An order can contain up to ${MAX_CHECKOUT_LINES} different items. Remove some items to continue.`);
+    }
     const uniqueVariants = new Set(dto.items.map((item) => item.variantId));
     if (uniqueVariants.size !== dto.items.length) throw new BadRequestException('Combine duplicate variants into one line item');
 
@@ -79,6 +87,23 @@ export class CheckoutService {
       const shippingCents = subtotalCents >= 299900 ? 0 : 9900;
       const taxCents = 0; // Configure a tax policy before charging tax in production.
       const totalCents = subtotalCents + shippingCents + taxCents;
+
+      if (dto.paymentMethod === 'COD') {
+        if (totalCents > Math.round(this.codMaxOrderInr * 100)) {
+          const limit = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 }).format(this.codMaxOrderInr);
+          throw new BadRequestException(`Cash on delivery is available for order totals up to ₹${limit}. Choose online payment or adjust your bag.`);
+        }
+        const openCodOrders = await tx.order.count({
+          where: {
+            userId,
+            status: { in: ['CONFIRMED', 'PROCESSING', 'SHIPPED'] },
+            payments: { some: { provider: 'COD' } },
+          },
+        });
+        if (openCodOrders >= this.codMaxOpenOrders) {
+          throw new BadRequestException(`You have reached the limit of ${this.codMaxOpenOrders} open cash-on-delivery orders. Complete or cancel an order before placing another.`);
+        }
+      }
 
       for (const line of snapshots) {
         const changed = await tx.$executeRaw`UPDATE "ProductVariant" SET "reserved" = "reserved" + ${line.quantity}, "updatedAt" = NOW() WHERE "id" = ${line.variant.id}::uuid AND "isActive" = TRUE AND "onHand" - "reserved" >= ${line.quantity}`;
@@ -642,6 +667,16 @@ export class CheckoutService {
     return this.isPrismaErrorCode(error, 'P2002');
   }
 
+  private readPositiveConfig(name: string, fallback: number, requireInteger = false): number {
+    const configured = this.config.get<string>(name);
+    if (configured === undefined || configured.trim() === '') return fallback;
+    const value = Number(configured);
+    if (!Number.isFinite(value) || value <= 0 || (requireInteger && !Number.isInteger(value))) {
+      throw new Error(`${name} must be a positive ${requireInteger ? 'integer' : 'number'}`);
+    }
+    return value;
+  }
+
   private isPrismaErrorCode(error: unknown, code: string): boolean {
     return typeof error === 'object' && error !== null && 'code' in error && error.code === code;
   }
@@ -679,19 +714,26 @@ export class CheckoutService {
     const candidates = await this.prisma.order.findMany({ where: { status: 'PAYMENT_PENDING', reservationExpiresAt: { lte: now } }, select: { id: true } });
     let expired = 0;
     for (const candidate of candidates) {
-      const didExpire = await this.prisma.$transaction(async (tx) => {
-        const order = await tx.order.findUnique({ where: { id: candidate.id }, include: { items: true, payments: true } });
-        if (!order || order.status !== 'PAYMENT_PENDING' || !order.reservationExpiresAt || order.reservationExpiresAt > now) return false;
-        if (order.payments.some((payment) => payment.status === 'CAPTURED')) return false;
-        await this.releaseReservedInventory(tx, order.items);
-        await tx.order.update({ where: { id: order.id }, data: { status: 'CANCELLED', reservationExpiresAt: null } });
-        await tx.payment.updateMany({
-          where: { orderId: order.id, status: { in: ['CREATED', 'AUTHORIZED'] } },
-          data: { status: 'FAILED', rawEvent: { reason: 'RESERVATION_EXPIRED' } },
-        });
-        return true;
-      }, { isolationLevel: 'Serializable' });
-      if (didExpire) expired++;
+      try {
+        const didExpire = await this.prisma.$transaction(async (tx) => {
+          const order = await tx.order.findUnique({ where: { id: candidate.id }, include: { items: true, payments: true } });
+          if (!order || order.status !== 'PAYMENT_PENDING' || !order.reservationExpiresAt || order.reservationExpiresAt > now) return false;
+          if (order.payments.some((payment) => payment.status === 'CAPTURED')) return false;
+          await this.releaseReservedInventory(tx, order.items);
+          await tx.order.update({ where: { id: order.id }, data: { status: 'CANCELLED', reservationExpiresAt: null } });
+          await tx.payment.updateMany({
+            where: { orderId: order.id, status: { in: ['CREATED', 'AUTHORIZED'] } },
+            data: { status: 'FAILED', rawEvent: { reason: 'RESERVATION_EXPIRED' } },
+          });
+          return true;
+        }, { isolationLevel: 'Serializable' });
+        if (didExpire) expired++;
+      } catch (error) {
+        this.logger.error(
+          `Failed to expire reservation for order ${candidate.id}`,
+          error instanceof Error ? error.stack : String(error),
+        );
+      }
     }
     return { expired };
   }

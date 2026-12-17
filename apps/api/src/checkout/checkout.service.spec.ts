@@ -50,6 +50,9 @@ type MockOptions = {
   orderStatus?: string;
   reservationExpired?: boolean;
   withoutWebhookSecret?: boolean;
+  openCodOrderCount?: number;
+  codMaxOrderInr?: string;
+  codMaxOpenOrders?: string;
 };
 
 function checkoutRequest(overrides: Partial<CreateCheckoutDto> = {}): CreateCheckoutDto {
@@ -95,6 +98,8 @@ function createHarness(options: MockOptions = {}) {
     paymentCreates: number;
     providerOrderCreates: number;
     providerFetches: number;
+    openCodOrderCount: number;
+    openCodOrderFilter: Record<string, unknown> | null;
   } = {
     order: options.existingPayment ? {
       id: ORDER_ID,
@@ -133,6 +138,8 @@ function createHarness(options: MockOptions = {}) {
     paymentCreates: 0,
     providerOrderCreates: 0,
     providerFetches: 0,
+    openCodOrderCount: options.openCodOrderCount ?? 0,
+    openCodOrderFilter: null,
   };
 
   const paymentWithOrder = () => state.payment && state.order
@@ -209,6 +216,10 @@ function createHarness(options: MockOptions = {}) {
         items: state.order.items.map((entry: Record<string, unknown>) => ({ ...entry })),
       } : null,
       findMany: async () => state.order ? [{ id: state.order.id }] : [],
+      count: async ({ where }: { where: Record<string, unknown> }) => {
+        state.openCodOrderFilter = where;
+        return state.openCodOrderCount;
+      },
       updateMany: async ({ where, data }: { where: Record<string, any>; data: Record<string, any> }) => {
         if (!state.order || state.order.id !== where.id ||
           (where.status && state.order.status !== where.status)) return { count: 0 };
@@ -296,6 +307,8 @@ function createHarness(options: MockOptions = {}) {
     RAZORPAY_KEY_ID: 'rzp_test_mock',
     RAZORPAY_KEY_SECRET: TEST_KEY_SECRET,
     RAZORPAY_WEBHOOK_SECRET: options.withoutWebhookSecret ? undefined : TEST_WEBHOOK_SECRET,
+    COD_MAX_ORDER_INR: options.codMaxOrderInr,
+    COD_MAX_OPEN_ORDERS: options.codMaxOpenOrders,
   };
   const config = {
     get: (key: string) => configValues[key],
@@ -374,6 +387,7 @@ test('reuses an identical COD checkout and confirms stock and purchase analytics
   const request = checkoutRequest();
 
   const first = await harness.service.createOrder(USER_ID, request);
+  harness.state.openCodOrderCount = 3;
   const second = await harness.service.createOrder(USER_ID, request);
 
   assert.equal(first.order.status, 'CONFIRMED');
@@ -386,6 +400,47 @@ test('reuses an identical COD checkout and confirms stock and purchase analytics
     CartActivityType.CHECKOUT_STARTED,
     CartActivityType.PURCHASE_COMPLETED,
   ]);
+});
+
+test('rejects COD orders above the configured value before reserving stock', async () => {
+  const harness = createHarness({ codMaxOrderInr: '100' });
+
+  await assert.rejects(
+    harness.service.createOrder(USER_ID, checkoutRequest()),
+    error => error instanceof BadRequestException && error.message.includes('Choose online payment or adjust your bag'),
+  );
+  assert.deepEqual(harness.state.stock, { onHand: 10, reserved: 0 });
+  assert.equal(harness.state.orderCreates, 0);
+});
+
+test('rejects COD orders when the customer has reached the open-order limit', async () => {
+  const harness = createHarness({ openCodOrderCount: 3 });
+
+  await assert.rejects(
+    harness.service.createOrder(USER_ID, checkoutRequest()),
+    error => error instanceof BadRequestException && error.message.includes('Complete or cancel an order'),
+  );
+  assert.deepEqual(harness.state.stock, { onHand: 10, reserved: 0 });
+  assert.equal(harness.state.orderCreates, 0);
+  assert.deepEqual(harness.state.openCodOrderFilter, {
+    userId: USER_ID,
+    status: { in: ['CONFIRMED', 'PROCESSING', 'SHIPPED'] },
+    payments: { some: { provider: 'COD' } },
+  });
+});
+
+test('rejects orders with more than 20 lines before reserving stock', async () => {
+  const harness = createHarness();
+  const request = checkoutRequest({
+    items: Array.from({ length: 21 }, (_, index) => ({ variantId: `variant-${index}`, quantity: 1 })),
+  });
+
+  await assert.rejects(
+    harness.service.createOrder(USER_ID, request),
+    error => error instanceof BadRequestException && error.message.includes('up to 20 different items'),
+  );
+  assert.deepEqual(harness.state.stock, { onHand: 10, reserved: 0 });
+  assert.equal(harness.state.orderCreates, 0);
 });
 
 test('rejects reuse of an idempotency key for a different checkout payload', async () => {
@@ -655,4 +710,45 @@ test('releases reserved stock atomically on cancellation and expiration', async 
     assert.deepEqual(harness.state.stock, { onHand: 10, reserved: 0 });
     assert.equal(harness.state.payment?.status, 'FAILED');
   });
+});
+
+test('continues expiring later orders after one reservation transaction fails', async () => {
+  const now = new Date('2026-01-02T03:04:05.000Z');
+  const attemptedOrders: string[] = [];
+  const loggedErrors: string[] = [];
+  let cancelledOrders = 0;
+  const tx = {
+    order: {
+      findUnique: async ({ where }: { where: { id: string } }) => {
+        attemptedOrders.push(where.id);
+        if (where.id === 'order-fails') throw new Error('mock transaction failure');
+        return {
+          id: where.id,
+          status: 'PAYMENT_PENDING',
+          reservationExpiresAt: new Date(now.getTime() - 1000),
+          items: [],
+          payments: [],
+        };
+      },
+      update: async () => {
+        cancelledOrders += 1;
+        return {};
+      },
+    },
+    payment: { updateMany: async () => ({ count: 1 }) },
+    productVariant: { updateMany: async () => ({ count: 1 }) },
+  };
+  const prisma = {
+    order: { findMany: async () => [{ id: 'order-fails' }, { id: 'order-expires' }] },
+    $transaction: async (work: (client: typeof tx) => Promise<boolean>) => work(tx),
+  };
+  const service = new CheckoutService(prisma as never, { get: () => undefined } as never, {} as never);
+  Reflect.set(service, 'logger', { error: (message: string) => loggedErrors.push(message) });
+
+  const result = await service.expireReservations(now);
+
+  assert.deepEqual(result, { expired: 1 });
+  assert.deepEqual(attemptedOrders, ['order-fails', 'order-expires']);
+  assert.equal(cancelledOrders, 1);
+  assert.deepEqual(loggedErrors, ['Failed to expire reservation for order order-fails']);
 });
