@@ -134,10 +134,10 @@ export function HomePage() {
                           <>
                             <CatalogueImage
                               src={representativeImage}
-                              alt={`${category.name} collection`}
+                              alt={category.imageAlt}
                               fill
                               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
-                              className="object-cover transition duration-700 group-hover:scale-105"
+                              className="object-cover object-center transition duration-700 group-hover:scale-[1.02]"
                             />
                             <div className="absolute inset-1 bg-gradient-to-t from-wine-950/75 via-transparent to-wine-950/5" />
                             <div className="absolute bottom-4 left-4 right-4 text-white sm:bottom-6 sm:left-6">

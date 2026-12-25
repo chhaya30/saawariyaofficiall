@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import type { Product } from "@/lib/products";
 
-export type StoreCategory = { name: string; slug: string; subtitle: string; image: string };
+export type StoreCategory = { name: string; slug: string; subtitle: string; image: string; imageAlt: string };
 export const APPROVED_CATEGORY_SLUGS = {
   designerSarees: "designer-sarees",
   celebrityInspiredLehenga: "bollywood-lehenga",
@@ -19,6 +19,11 @@ const approvedCategoryNames: Array<{ slug: string; name: string }> = [
   { slug: APPROVED_CATEGORY_SLUGS.bridals, name: "Bridals" },
   { slug: APPROVED_CATEGORY_SLUGS.silksMuseum, name: "Silk’s museum" },
 ];
+
+const categoryImageAlts: Record<string, string> = {
+  "designer-sarees": "Gold sequined pre-draped saree displayed against colorful fabric shelves",
+  "silks-museum": "Olive and rose lehenga with an embellished blouse and matching dupatta",
+};
 
 type ApiProduct = {
   id: string; slug: string; name: string; description?: string | null;
@@ -41,6 +46,7 @@ function mapCategories(data: ApiCategory[]): StoreCategory[] {
       slug: category.slug,
       subtitle: category.description || "",
       image: category.imageUrl || "",
+      imageAlt: categoryImageAlts[category.slug] || `${name} collection`,
     }];
   });
 }
