@@ -42,13 +42,33 @@ export function CollectionPage({ title, subtitle, categorySlug }: { title?: stri
 
   return <main>
     <SiteHeader/>
-    <section className="relative flex min-h-[250px] items-end overflow-hidden bg-wine-900 sm:min-h-[310px]">
-      <CatalogueImage src="https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=1800&q=85" alt="Indian textile collection" fill sizes="100vw" className="object-cover object-center opacity-35"/>
-      <div className="absolute inset-0 bg-gradient-to-r from-wine-950/90 to-wine-900/30"/>
-      <div className="relative mx-auto w-full max-w-[1440px] px-5 pb-10 pt-16 sm:px-10 sm:pb-14 lg:px-12">
-        <p className="mb-3 text-[9px] uppercase tracking-[.24em] text-gold-300"><Link href="/" className="underline-offset-2 hover:underline">Home</Link> / Collections</p>
-        <h1 className="font-display text-5xl text-ivory-50 sm:text-6xl lg:text-7xl">{pageTitle}</h1>
-        <p className="mt-3 text-sm text-ivory-50/70">{pageSubtitle}</p>
+    <section className="relative min-h-[270px] overflow-hidden bg-wine-900 sm:min-h-[310px] lg:min-h-[360px]">
+      {currentCategory?.image ? (
+        <div className="absolute inset-y-0 right-0 w-[44%] max-w-[500px]">
+          <CatalogueImage
+            src={currentCategory.image}
+            alt={currentCategory.imageAlt}
+            fill
+            sizes="(max-width: 640px) 44vw, 500px"
+            className="object-cover object-[center_40%]"
+          />
+        </div>
+      ) : (
+        <CatalogueImage
+          src="https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=1800&q=85"
+          alt="Indian textile collection"
+          fill
+          sizes="100vw"
+          className="object-cover object-center opacity-35"
+        />
+      )}
+      <div className="absolute inset-0 bg-gradient-to-r from-wine-950 via-wine-950/90 to-wine-950/35"/>
+      <div className="relative mx-auto min-h-[270px] w-full max-w-[1440px] px-5 pb-10 pt-16 sm:min-h-[310px] sm:px-10 sm:pb-14 lg:min-h-[360px] lg:px-12">
+        <div className="relative z-10 max-w-[72%] sm:max-w-[68%]">
+          <p className="mb-3 text-[9px] uppercase tracking-[.24em] text-gold-300"><Link href="/" className="underline-offset-2 hover:underline">Home</Link> / Collections</p>
+          <h1 className="font-display text-5xl text-ivory-50 sm:text-6xl lg:text-7xl">{pageTitle}</h1>
+          <p className="mt-3 text-sm text-ivory-50/70">{pageSubtitle}</p>
+        </div>
       </div>
     </section>
     <section className="mx-auto max-w-[1440px] px-5 py-8 sm:px-8 lg:px-12">
